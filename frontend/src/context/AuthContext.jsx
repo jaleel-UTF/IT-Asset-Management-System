@@ -6,7 +6,16 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem("itams_user");
-    return saved ? JSON.parse(saved) : null;
+    if (!saved || saved === "undefined") {
+      localStorage.removeItem("itams_user");
+      return null;
+    }
+    try {
+      return JSON.parse(saved);
+    } catch {
+      localStorage.removeItem("itams_user");
+      return null;
+    }
   });
   const [loading, setLoading] = useState(true);
 
@@ -33,6 +42,9 @@ export function AuthProvider({ children }) {
 
   const login = async (username, password) => {
     const res = await apiClient.post("/auth/login/", { username, password });
+    if (!res.data?.access || !res.data?.user) {
+      throw new Error("Invalid login response from server.");
+    }
     localStorage.setItem("itams_access_token", res.data.access);
     localStorage.setItem("itams_refresh_token", res.data.refresh);
     localStorage.setItem("itams_user", JSON.stringify(res.data.user));
